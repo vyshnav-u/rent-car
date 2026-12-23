@@ -38,7 +38,6 @@ const styles = `
 }
 `;
 
-// Marks its content as shown the first time it scrolls into view
 function Reveal({ children, className = "" }) {
   const ref = useRef(null);
   const [shown, setShown] = useState(false);
@@ -75,18 +74,22 @@ function Stat({ label, value, ms, color = "text-[#111111]" }) {
   );
 }
 
-function StatusDropdown({ car, onStatusChange }) {
-  const initialStatus =
+function getStatusOption(car) {
+  return (
     STATUS_OPTIONS.find(
       (opt) => opt.label.toLowerCase() === (car.statusLabel || "").toLowerCase()
-    ) || (car.isAvailable ? STATUS_OPTIONS[0] : STATUS_OPTIONS[1]);
+    ) || (car.isAvailable ? STATUS_OPTIONS[0] : STATUS_OPTIONS[1])
+  );
+}
 
+function StatusDropdown({ car, onStatusChange }) {
+  const initialStatus = getStatusOption(car);
   const [status, setStatus] = useState(initialStatus);
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
 
   useEffect(() => {
-    setStatus(initialStatus);
+    setStatus(getStatusOption(car));
   }, [car.statusLabel, car.isAvailable]);
 
   useEffect(() => {
@@ -105,11 +108,7 @@ function StatusDropdown({ car, onStatusChange }) {
   };
 
   return (
-    <div
-      ref={ref}
-      className="relative z-20"
-      onClick={(e) => e.stopPropagation()}
-    >
+    <div ref={ref} className="relative z-20" onClick={(e) => e.stopPropagation()}>
       <button
         type="button"
         onClick={(e) => {
@@ -166,7 +165,23 @@ function StatusDropdown({ car, onStatusChange }) {
   );
 }
 
-function CarCard({ car, index, onSelectCar, onStatusChange }) {
+function StatusBadge({ car }) {
+  const status = getStatusOption(car);
+  return (
+    <span
+      className={`flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[9px] font-semibold uppercase tracking-wider ${
+        status.isAvailable
+          ? "bg-[#111111] text-white"
+          : "bg-neutral-100 text-neutral-700 ring-1 ring-neutral-200"
+      }`}
+    >
+      <span className={`h-1.5 w-1.5 rounded-full ${status.dot}`} />
+      {status.label}
+    </span>
+  );
+}
+
+function CarCard({ car, index, isAdmin, onSelectCar, onStatusChange }) {
   const { lastRenter, challan } = car;
 
   return (
@@ -180,7 +195,7 @@ function CarCard({ car, index, onSelectCar, onStatusChange }) {
           onSelectCar(car, e);
         }
       }}
-      className="group flex h-full min-h-[540px] w-full cursor-pointer flex-col overflow-hidden rounded-[28px] border border-neutral-200/80 bg-[#f4f4f5] p-3 text-left transition-all duration-300 hover:-translate-y-1 hover:border-neutral-400 hover:shadow-lg focus:outline-none focus:ring-2 focus:ring-inset focus:ring-[#111111]"
+      className="group flex h-full min-h-[500px] w-full cursor-pointer flex-col overflow-hidden rounded-[28px] border border-neutral-200/80 bg-[#f4f4f5] p-3 text-left transition-all duration-300 hover:-translate-y-1 hover:border-neutral-400 hover:shadow-lg focus:outline-none focus:ring-2 focus:ring-inset focus:ring-[#111111]"
     >
       {/* White Car Image Container */}
       <div className="relative h-52 w-full rounded-[20px] border border-neutral-200/70 bg-white p-4 text-[#111111]">
@@ -188,10 +203,14 @@ function CarCard({ car, index, onSelectCar, onStatusChange }) {
           <span className="font-display text-xs font-black uppercase tracking-[-0.04em] text-[#111111]">
             {car.brand}
           </span>
-          <StatusDropdown car={car} onStatusChange={onStatusChange} />
+          {isAdmin ? (
+            <StatusDropdown car={car} onStatusChange={onStatusChange} />
+          ) : (
+            <StatusBadge car={car} />
+          )}
         </div>
 
-        <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-[20px] flex items-center justify-center p-4 pt-9">
+        <div className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden rounded-[20px] p-4 pt-9">
           {car.image ? (
             <img
               src={car.image}
@@ -204,11 +223,9 @@ function CarCard({ car, index, onSelectCar, onStatusChange }) {
             </span>
           )}
           <span className="pointer-events-none absolute -bottom-3 right-3 font-display text-6xl font-black leading-none tracking-[-0.07em] text-[#111111]/[0.06]">
-          {String(index + 1).padStart(2, "0")}
-        </span>
+            {String(index + 1).padStart(2, "0")}
+          </span>
         </div>
-
-        
       </div>
 
       <div className="mt-3 flex flex-1 flex-col justify-between rounded-[20px] bg-white p-4">
@@ -222,55 +239,83 @@ function CarCard({ car, index, onSelectCar, onStatusChange }) {
             </h3>
           </div>
 
-          <div className="mt-4 grid grid-cols-2 gap-3 border-y border-neutral-100 py-3.5 text-[11px]">
-            <Stat
-              ms={250}
-              label={car.isAvailable ? "Last Renter" : "Rented By"}
-              value={lastRenter.name}
-            />
-            <Stat
-              ms={320}
-              label="KM Driven"
-              value={`${lastRenter.kmThisTrip.toLocaleString()} km`}
-            />
-            <div className="col-span-2">
+          {isAdmin ? (
+            <div className="mt-4 grid grid-cols-2 gap-3 border-y border-neutral-100 py-3.5 text-[11px]">
               <Stat
-                ms={390}
-                label="Licence No."
-                value={lastRenter.licenseNo ?? "Not on file"}
+                ms={250}
+                label={car.isAvailable ? "Last Renter" : "Rented By"}
+                value={lastRenter.name}
+              />
+              <Stat
+                ms={320}
+                label="KM Driven"
+                value={`${lastRenter.kmThisTrip.toLocaleString()} km`}
+              />
+              <div className="col-span-2">
+                <Stat
+                  ms={390}
+                  label="Licence No."
+                  value={lastRenter.licenseNo ?? "Not on file"}
+                />
+              </div>
+              <Stat
+                ms={460}
+                label="Challan"
+                value={
+                  challan.hasChallan
+                    ? `${challan.count} (${challan.amount})`
+                    : "Clear"
+                }
+                color={challan.hasChallan ? "text-red-500" : "text-emerald-600"}
+              />
+              <Stat
+                ms={530}
+                label={car.isAvailable ? "Daily Rate" : "Available From"}
+                value={car.isAvailable ? car.rate : car.availableOn}
               />
             </div>
-            <Stat
-              ms={460}
-              label="Challan"
-              value={challan.hasChallan ? `${challan.count} (${challan.amount})` : "Clear"}
-              color={challan.hasChallan ? "text-red-500" : "text-emerald-600"}
-            />
-            <Stat
-              ms={530}
-              label={car.isAvailable ? "Daily Rate" : "Available From"}
-              value={car.isAvailable ? car.rate : car.availableOn}
-            />
-          </div>
+          ) : (
+            <div className="mt-4 grid grid-cols-2 gap-3 border-y border-neutral-100 py-3.5 text-[11px]">
+              <Stat
+                ms={250}
+                label={car.isAvailable ? "Daily Rate" : "Available From"}
+                value={car.isAvailable ? car.rate : car.availableOn}
+              />
+              <Stat ms={320} label="Transmission" value={car.transmission} />
+              <Stat ms={390} label="Fuel / Power" value={car.fuel} />
+              <Stat ms={460} label="Seating" value={car.seats} />
+            </div>
+          )}
 
           <div
             className="rv mt-3 grid grid-cols-2 gap-1.5 text-[10px] text-neutral-500"
-            style={delay(620)}
+            style={delay(560)}
           >
-            <span>{car.transmission}</span>
-            <span className="text-right">{car.fuel}</span>
-            <span>{car.seats}</span>
-            <span className="text-right">{car.range}</span>
+            <span>{isAdmin ? car.transmission : car.range}</span>
+            <span className="text-right">
+              {isAdmin ? car.fuel : `${car.kmDriven.toLocaleString()} km`}
+            </span>
+            {isAdmin && (
+              <>
+                <span>{car.seats}</span>
+                <span className="text-right">{car.range}</span>
+              </>
+            )}
           </div>
         </div>
 
-        <div className="rv mt-4 flex items-end justify-between gap-2 pt-2" style={delay(720)}>
+        <div
+          className="rv mt-4 flex items-end justify-between gap-2 pt-2"
+          style={delay(660)}
+        >
           <div className="min-w-0">
-            <p className="truncate text-[11px] font-medium text-[#111111]">{car.location}</p>
+            <p className="truncate text-[11px] font-medium text-[#111111]">
+              {car.location}
+            </p>
             <p className="truncate text-[10px] text-neutral-400">{car.note}</p>
           </div>
           <span className="flex shrink-0 items-center gap-2 rounded-full bg-[#111111] py-1.5 pl-3.5 pr-1.5 text-[10px] font-medium text-white">
-            Details
+            {isAdmin ? "Details" : car.isAvailable ? "Book Now" : "View"}
             <span className="flex h-5 w-5 items-center justify-center rounded-full bg-white text-[#111111]">
               <ArrowRight className="h-3 w-3 transition-transform duration-300 group-hover:translate-x-0.5" />
             </span>
@@ -281,17 +326,25 @@ function CarCard({ car, index, onSelectCar, onStatusChange }) {
   );
 }
 
-export default function AvailabilitySection({ cars, onSelectCar, onStatusChange }) {
+export default function AvailabilitySection({
+  cars,
+  isAdmin = false,
+  onSelectCar,
+  onStatusChange,
+}) {
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [searchQuery, setSearchQuery] = useState("");
 
   const query = searchQuery.trim().toLowerCase();
   const filteredCars = cars.filter((car) => {
     const matchesCategory =
-      selectedCategory === "All" || car.category.toLowerCase() === selectedCategory.toLowerCase();
+      selectedCategory === "All" ||
+      car.category.toLowerCase() === selectedCategory.toLowerCase();
     const matchesSearch =
       !query ||
-      [car.name, car.brand, car.category, car.location].some((v) => v.toLowerCase().includes(query));
+      [car.name, car.brand, car.category, car.location].some((v) =>
+        v.toLowerCase().includes(query)
+      );
     return matchesCategory && matchesSearch;
   });
 
@@ -299,12 +352,9 @@ export default function AvailabilitySection({ cars, onSelectCar, onStatusChange 
     <section id="availability" className="mt-16 px-1 pb-16">
       <style>{styles}</style>
 
-      {/* Centered Compact Availability + Search + Category Card */}
       <Reveal className="mb-8 flex justify-center">
         <div className="rv flex w-full max-w-3xl flex-wrap items-center justify-center gap-2 rounded-2xl border border-neutral-200/90 bg-[#f4f4f5] px-3 py-2 shadow-sm">
-          {/* Small Inline Availability Label */}
           <div className="flex items-center gap-1.5 px-1.5">
-            <span className="text-[10px] font-medium text-neutral-400"></span>
             <h2 className="font-editorial text-lg font-medium leading-none tracking-[-0.02em] text-[#111111]">
               Availability.
             </h2>
@@ -312,7 +362,6 @@ export default function AvailabilitySection({ cars, onSelectCar, onStatusChange 
 
           <div className="hidden h-5 w-px bg-neutral-300/80 sm:block" />
 
-          {/* Search Input */}
           <div className="relative flex min-w-[170px] flex-1 items-center sm:max-w-[210px]">
             <Search className="pointer-events-none absolute left-3 h-3.5 w-3.5 text-neutral-400" />
             <input
@@ -326,7 +375,6 @@ export default function AvailabilitySection({ cars, onSelectCar, onStatusChange 
 
           <div className="hidden h-5 w-px bg-neutral-300/80 sm:block" />
 
-          {/* Category Filter Pills */}
           <div className="flex flex-wrap items-center justify-center gap-1">
             {CATEGORIES.map((category) => (
               <button
@@ -362,6 +410,7 @@ export default function AvailabilitySection({ cars, onSelectCar, onStatusChange 
                 <CarCard
                   car={car}
                   index={index}
+                  isAdmin={isAdmin}
                   onSelectCar={onSelectCar}
                   onStatusChange={onStatusChange}
                 />

@@ -45,7 +45,7 @@ export default function Hero() {
     <section
       onMouseMove={handleMouseMove}
       onMouseLeave={handleMouseLeave}
-      className="relative flex min-h-[10vh] flex-col justify-between overflow-hidden rounded-[20px] bg-[#0f0f10] p-6 text-white sm:p-10 lg:px-12 lg:py-8"
+      className="relative flex min-h-[10vh] w-full flex-col justify-between overflow-hidden rounded-none bg-[#0f0f10] p-6 text-white sm:p-10 lg:px-12 lg:py-8"
     >
       <style>{styles}</style>
 
